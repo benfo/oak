@@ -302,7 +302,7 @@ export function DiffView({
       </PreviewPane>
     )
   if (diff === null) return empty(loading ? 'Loading…' : emptyText)
-  if (diff.binary) return empty('Binary file, no preview')
+  if (diff.binary) return empty(filePreview.previewer ? 'Binary file, no text diff' : 'Binary file, no preview')
   if (!diff.hunks.length) {
     if (source?.hunks.length && diff !== source)
       return empty(
