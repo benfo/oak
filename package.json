@@ -45,30 +45,30 @@
     "site:preview": "npm --prefix website run preview"
   },
   "devDependencies": {
-    "@babel/core": "^8.1.0",
-    "@babel/eslint-parser": "^8.0.7",
-    "@babel/preset-react": "^8.0.1",
-    "@babel/preset-typescript": "^8.0.7",
-    "@playwright/test": "^1.65.0",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@babel/core": "^8.1.9",
+    "@babel/eslint-parser": "^8.1.8",
+    "@babel/preset-react": "^8.1.5",
+    "@babel/preset-typescript": "^8.1.8",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "electron": "^45.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
     "electron-builder": "^26.15.3",
     "electron-vite": "^6.0.0",
-    "eslint": "^10.14.0",
-    "prettier": "^3.9.10",
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
     "react": "^19.3.1",
-    "react-aria-components": "^1.22.1",
+    "react-aria-components": "^1.23.0",
     "react-dom": "^19.3.1",
-    "react-resizable-panels": "^4.21.0",
+    "react-resizable-panels": "^4.28.0",
     "react-stately": "^3.51.0",
-    "shiki": "^4.6.0",
+    "shiki": "^4.8.2",
     "stylelint": "^17.16.0",
-    "stylelint-declaration-strict-value": "^1.12.1",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.7"
+    "stylelint-declaration-strict-value": "^1.13.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
   },
   "author": "Ben Fourie (https://github.com/benfo)",
   "build": {
@@ -161,10 +161,10 @@
     }
   },
   "dependencies": {
-    "@tanstack/react-virtual": "^3.14.26",
+    "@tanstack/react-virtual": "^3.15.4",
     "diff": "^9.0.0",
     "electron-updater": "^6.8.9",
-    "fuzzysort": "^4.0.2",
-    "lucide-react": "^1.71.0"
+    "fuzzysort": "^4.1.0",
+    "lucide-react": "^1.96.0"
   }
 }
