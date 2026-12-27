@@ -1,5 +1,6 @@
 import { spawn } from 'child_process'
 import { AsyncLocalStorage } from 'async_hooks'
+import { canNameGitDir, createGitDirs } from './gitDirs.ts'
 
 interface GitOptions {
   input?: string
@@ -50,8 +51,21 @@ let gitBinary = 'git'
 export const setGitBinary = (p: string) => void (gitBinary = p.trim() || 'git')
 export const getGitBinary = () => gitBinary
 
+// Outside any output sink: the lookup is not part of what the user asked to see.
+const gitDirOf = createGitDirs((repo) => outputSink.exit(() => run(repo, ['rev-parse', '--absolute-git-dir', '--show-prefix'])))
+
+/** Extra environment for a command in `repo`: its git directory when the command can use it, so Git need not search. */
+export async function gitDirEnv(repo: string, args: string[]): Promise<Record<string, string>> {
+  const dir = canNameGitDir(args) ? await gitDirOf(repo) : null
+  return dir ? { GIT_DIR: dir } : {}
+}
+
 /** Runs the system git binary and resolves with stdout. Rejects with stderr on failure. */
-export function git(cwd: string, args: string[], opts: GitOptions = {}): Promise<string> {
+export async function git(cwd: string, args: string[], opts: GitOptions = {}): Promise<string> {
+  return run(cwd, args, { ...opts, env: { ...(await gitDirEnv(cwd, args)), ...opts.env } })
+}
+
+function run(cwd: string, args: string[], opts: GitOptions = {}): Promise<string> {
   const sink = outputSink.getStore()
   return new Promise((resolve, reject) => {
     const base = opts.noPrompt ? { ...ENV, GCM_INTERACTIVE: 'never', GIT_ASKPASS: '', SSH_ASKPASS: '' } : ENV

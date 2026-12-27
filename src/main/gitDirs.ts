@@ -1,0 +1,67 @@
+import { existsSync } from 'fs'
+import path from 'path'
+
+/**
+ * Commands that only read and never run hooks. Everything else keeps Git's own discovery, because a hook would
+ * inherit GIT_DIR and could then act on the wrong repository.
+ */
+const READS = new Set([
+  'blame',
+  'cat-file',
+  'count-objects',
+  'diff',
+  'for-each-ref',
+  'log',
+  'ls-tree',
+  'merge-base',
+  'rev-list',
+  'rev-parse',
+  'show',
+  'show-ref',
+  'status'
+])
+
+/** Whether a command may be told its git directory instead of finding it. */
+export function canNameGitDir(args: string[]) {
+  let i = 0
+  while (args[i] === '-c') i += 2
+  const [command, ...rest] = args.slice(i)
+  if (command === 'config') return rest[0] === '--get'
+  if (command === 'symbolic-ref') return rest.includes('--short')
+  if (command === 'stash' || command === 'worktree') return rest[0] === 'list'
+  if (command === 'reflog') return rest[0] === 'show'
+  if (command === 'remote') return !rest.length || rest[0] === 'get-url'
+  if (command === 'branch') return rest[0] === '-r'
+  // Opening a folder asks where its repository starts, which only discovery can answer.
+  return READS.has(command) && !rest.includes('--show-toplevel')
+}
+
+/**
+ * Remembers each repository's git directory. Finding it can take most of a second per command on Windows domain
+ * accounts. `discover` must run Git normally, so its ownership check still happens once per session.
+ */
+export function createGitDirs(discover: (repo: string) => Promise<string>) {
+  const known = new Map<string, Promise<string | null>>()
+
+  const find = async (repo: string) => {
+    const [dir, prefix] = (await discover(repo)).split(/\r?\n/)
+    // With GIT_DIR set Git takes the current folder as the top of the working tree, so a subfolder cannot use it.
+    return dir && !prefix ? dir : null
+  }
+
+  return async function gitDirOf(repo: string): Promise<string | null> {
+    const remembered = known.get(repo)
+    if (remembered) {
+      const dir = await remembered.catch(() => null)
+      if (dir && existsSync(path.join(dir, 'HEAD'))) return dir
+      // Deleted, moved or not a repository when asked: look again.
+      if (known.get(repo) === remembered) known.delete(repo)
+    }
+    let lookup = known.get(repo)
+    if (!lookup) {
+      lookup = find(repo)
+      known.set(repo, lookup)
+    }
+    return lookup.catch(() => null)
+  }
+}

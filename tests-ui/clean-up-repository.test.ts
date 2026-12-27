@@ -24,8 +24,8 @@ async function expectSteadyBody(page: Page) {
 type Sampled = { heights: Set<number>; labelLefts: Set<number>; sawLoading: boolean }
 
 /**
- * Watches the dialog every frame from before it opens, once its opening animation has settled: its height, where
- * the first row's label starts, and whether it showed as loading.
+ * Watches the dialog every frame from before it opens: whether it showed as loading and, once its opening animation
+ * has settled, its height and where the first row's label starts.
  */
 const watchDialogLayout = (page: Page) =>
   page.evaluate(() => {
@@ -33,11 +33,12 @@ const watchDialogLayout = (page: Page) =>
     Object.assign(window, { checkupSampled: seen })
     const sample = () => {
       const modal = document.querySelector<HTMLElement>('.modal')
+      // Git can answer before the opening animation settles, so this looks from the first frame.
+      if (modal?.querySelector('.task-label, .checklist-label')?.textContent === 'Checking…') seen.sawLoading = true
       if (modal && Math.abs(modal.getBoundingClientRect().width - modal.offsetWidth) < 0.5) {
         seen.heights.add(Math.round(modal.getBoundingClientRect().height))
         const label = modal.querySelector('.checklist-label, .task-label')
         if (label) seen.labelLefts.add(Math.round(label.getBoundingClientRect().left))
-        if (label?.textContent === 'Checking…') seen.sawLoading = true
       }
       requestAnimationFrame(sample)
     }

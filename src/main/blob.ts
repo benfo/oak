@@ -1,14 +1,16 @@
 import { spawn } from 'child_process'
-import { getGitBinary } from './git.ts'
+import { getGitBinary, gitDirEnv } from './git.ts'
 
 /**
  * One `git cat-file --batch` process reads a blob and its size together (process start-up dominates on Windows).
  * Stops reading as soon as the header shows the blob is over `limit`. Resolves null when the object is missing.
  * Resolves only once git has exited, so nothing is left running in `repo` (on Windows a dying process holds its folder).
  */
-export function readBlob(repo: string, spec: string, limit: number): Promise<{ size: number; data: Buffer } | null> {
+export async function readBlob(repo: string, spec: string, limit: number): Promise<{ size: number; data: Buffer } | null> {
+  const args = ['cat-file', '--batch']
+  const env = { ...process.env, ...(await gitDirEnv(repo, args)) }
   return new Promise((resolve, reject) => {
-    const child = spawn(getGitBinary(), ['cat-file', '--batch'], { cwd: repo, windowsHide: true })
+    const child = spawn(getGitBinary(), args, { cwd: repo, env, windowsHide: true })
     const chunks: Buffer[] = []
     let received = 0
     let done = false
