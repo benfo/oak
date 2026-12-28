@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.1.33",
+    "highlights": [
+      { "title": "Faster History and staging", "text": "Selecting a commit, and staging or unstaging files and lines, no longer make Git search for the repository each time. Each took a second or more where that search is slow, such as on some Windows domain accounts." }
+    ],
+    "fixes": [
+      "Saving a copy of a file from a commit and reading a repository's Git settings skip the same search."
+    ]
+  },
+  {
     "version": "0.1.32",
     "highlights": [
       { "title": "Faster Git reads", "text": "Oak finds each repository's git directory once per session instead of on every read, so opening a repository and stepping through History are quicker where that search is slow, such as on Windows domain accounts. Commands that can run hooks still let Git find it." }

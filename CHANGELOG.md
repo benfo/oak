@@ -2,6 +2,16 @@
 
 Notable changes to Oak, newest first. Each release also has notes on its [GitHub release page](https://github.com/benfo/oak/releases).
 
+## 0.1.33
+
+### Changed
+
+- Faster History and staging. Selecting a commit, and staging or unstaging files and lines, no longer make Git search for the repository each time. Each took a second or more where that search is slow, such as on some Windows domain accounts. If a `post-index-change` hook is set up, staging still lets Git find the repository.
+
+### Fixed
+
+- Saving a copy of a file from a commit and reading a repository's Git settings skip the same search.
+
 ## 0.1.32
 
 ### Changed
