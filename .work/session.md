@@ -1,1 +1,1 @@
-Done: Stage and unstage without searching for the repository.
+Done: Release 0.1.33 with faster commit selection and staging.
