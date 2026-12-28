@@ -34,10 +34,12 @@ test('only commands that read may be told their git directory', () => {
     ['status', '--porcelain'],
     ['-c', 'core.quotepath=off', 'log'],
     ['config', '--get', 'merge.tool'],
+    ['config', '--local', '--list', '-z'],
     ['symbolic-ref', '--short', '-q', 'HEAD'],
     ['stash', 'list'],
     ['remote'],
-    ['branch', '-r', '--contains', 'HEAD']
+    ['branch', '-r', '--contains', 'HEAD'],
+    ['diff-tree', '-r', '-M', '-z', '--numstat', 'HEAD']
   ]
   const others = [
     ['commit', '-F', '-'],
@@ -49,6 +51,7 @@ test('only commands that read may be told their git directory', () => {
     ['remote', 'add', 'origin', 'x'],
     ['branch', '-D', 'x'],
     ['config', '--global', 'user.name', 'T'],
+    ['config', '--local', 'user.name', 'T'],
     ['rev-parse', '--show-toplevel'],
     ['--version']
   ]

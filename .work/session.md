@@ -1,1 +1,1 @@
-0.1.32 is published. The git directory lookup still waits for the user's own check.
+0.1.32 still has slow commit selection; the fix is on local main, unpushed. Next: the user's check, then a release.

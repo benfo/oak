@@ -10,6 +10,7 @@ const READS = new Set([
   'cat-file',
   'count-objects',
   'diff',
+  'diff-tree',
   'for-each-ref',
   'log',
   'ls-tree',
@@ -26,7 +27,7 @@ export function canNameGitDir(args: string[]) {
   let i = 0
   while (args[i] === '-c') i += 2
   const [command, ...rest] = args.slice(i)
-  if (command === 'config') return rest[0] === '--get'
+  if (command === 'config') return rest[0] === '--get' || (rest[0] === '--local' && rest[1] === '--list')
   if (command === 'symbolic-ref') return rest.includes('--short')
   if (command === 'stash' || command === 'worktree') return rest[0] === 'list'
   if (command === 'reflog') return rest[0] === 'show'

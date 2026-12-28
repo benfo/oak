@@ -2,7 +2,7 @@ import { app, BrowserWindow, clipboard, dialog, shell, type OpenDialogOptions } 
 import { spawn } from 'child_process'
 import { existsSync, promises as fs } from 'fs'
 import path from 'path'
-import { getGitBinary, git, gitOnPaths, outputSink, setGitBinary } from './git'
+import { getGitBinary, gitDirEnv, git, gitOnPaths, outputSink, setGitBinary } from './git'
 import { readBlob } from './blob'
 import { fileVersions as readFileVersions } from './fileVersions'
 import type { FileVersions, PreviewSource } from '../shared/filePreview'
@@ -483,8 +483,10 @@ epo`), if any. */
     const opts = { title: 'Save a copy', defaultPath: name }
     const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
     if (res.canceled || !res.filePath) return null
+    const args = ['cat-file', 'blob', `${hash}:${file}`]
+    const env = { ...process.env, ...(await gitDirEnv(repo, args)) }
     const data = await new Promise<Buffer>((resolve, reject) => {
-      const child = spawn(getGitBinary(), ['cat-file', 'blob', `${hash}:${file}`], { cwd: repo, windowsHide: true })
+      const child = spawn(getGitBinary(), args, { cwd: repo, env, windowsHide: true })
       const out: Buffer[] = []
       child.stdout.on('data', (d: Buffer) => out.push(d))
       child.on('error', (e) => reject(new Error(`Could not run git: ${e.message}`)))

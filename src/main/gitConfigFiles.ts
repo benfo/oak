@@ -55,7 +55,7 @@ export async function openConfigFile(repo: string | null, scope: ConfigScope): P
   const file = await configFilePath(repo, scope, true)
   // git() forces GIT_EDITOR=true so commands never block, so ask config instead of `git var`.
   const cwd = scope === 'local' && repo ? repo : homedir()
-  const editor = (process.env.GIT_EDITOR || (await git(cwd, ['config', 'core.editor'], { okCodes: [1] }).catch(() => ''))).trim()
+  const editor = (process.env.GIT_EDITOR || (await git(cwd, ['config', '--get', 'core.editor'], { okCodes: [1] }).catch(() => ''))).trim()
   if (!editor || isTerminalEditor(editor)) {
     const error = await shell.openPath(file)
     if (error) throw new Error(error)
