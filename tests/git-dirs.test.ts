@@ -4,8 +4,8 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { git, outputSink } from '../src/main/git.ts'
-import { canNameGitDir, createGitDirs } from '../src/main/gitDirs.ts'
+import { git, gitDirEnv, gitOnPaths, outputSink } from '../src/main/git.ts'
+import { canNameGitDir, changesOnlyIndex, createGitDirs } from '../src/main/gitDirs.ts'
 
 let root: string
 const sh = (cwd: string, ...args: string[]) =>
@@ -113,4 +113,64 @@ test('the lookup stays out of streamed output', async () => {
     () => git(repo, ['rev-parse', 'HEAD'])
   )
   assert.equal(streamed, out)
+})
+
+test('only staging and unstaging count as changing just the index', () => {
+  const index = [
+    ['add', '-A'],
+    ['reset', '-q', 'HEAD'],
+    ['rm', '--cached', '-r', '-q'],
+    ['apply', '--recount', '--cached', '-']
+  ]
+  const others = [
+    ['reset', '--hard', 'HEAD'],
+    ['rm', 'a.txt'],
+    ['apply', '--recount', '-'],
+    ['restore', '--worktree'],
+    ['commit', '-F', '-']
+  ]
+  for (const args of index) assert.equal(changesOnlyIndex(args), true, args.join(' '))
+  for (const args of others) assert.equal(changesOnlyIndex(args), false, args.join(' '))
+})
+
+test('staging is told its git directory unless a post-index-change hook could see it', async () => {
+  const named = async (repo: string) => 'GIT_DIR' in (await gitDirEnv(repo, ['add', '-A']))
+  const byFile = makeRepo('hook-file')
+  assert.equal(await named(byFile), true)
+  writeFileSync(path.join(byFile, '.git', 'hooks', 'post-index-change'), '#!/bin/sh\n')
+  assert.equal(await named(byFile), false)
+
+  const byPath = makeRepo('hook-path')
+  mkdirSync(path.join(byPath, 'my-hooks'))
+  writeFileSync(path.join(byPath, 'my-hooks', 'post-index-change'), '#!/bin/sh\n')
+  sh(byPath, 'config', 'core.hooksPath', 'my-hooks')
+  assert.equal(await named(byPath), false)
+
+  const byConfig = makeRepo('hook-config')
+  sh(byConfig, 'config', 'hook.watch.command', 'true')
+  sh(byConfig, 'config', 'hook.watch.event', 'post-index-change')
+  assert.equal(await named(byConfig), false)
+})
+
+test('staging and unstaging work in a repository, a subfolder and a linked worktree', async () => {
+  const repo = makeRepo('staging')
+  const linked = path.join(root, 'staging-linked')
+  sh(repo, 'worktree', 'add', '-q', '-b', 'side', linked)
+  for (const [cwd, file] of [
+    [repo, 'sub/a.txt'],
+    [path.join(repo, 'sub'), 'a.txt'],
+    [linked, 'sub/a.txt']
+  ]) {
+    writeFileSync(path.join(cwd, file), 'changed\n')
+    const patch = sh(cwd, 'diff')
+    const staged = () => sh(cwd, 'diff', '--cached', '--name-only').trim()
+    await gitOnPaths(cwd, ['add', '-A'], [file])
+    assert.equal(staged(), 'sub/a.txt', cwd)
+    await gitOnPaths(cwd, ['reset', '-q', 'HEAD'], [file])
+    assert.equal(staged(), '', cwd)
+    await git(cwd, ['apply', '--cached', '-'], { input: patch })
+    assert.equal(staged(), 'sub/a.txt', cwd)
+    await git(cwd, ['reset', '-q'])
+    assert.equal(staged(), '', cwd)
+  }
 })

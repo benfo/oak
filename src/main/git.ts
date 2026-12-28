@@ -1,6 +1,6 @@
 import { spawn } from 'child_process'
 import { AsyncLocalStorage } from 'async_hooks'
-import { canNameGitDir, createGitDirs } from './gitDirs.ts'
+import { canNameGitDir, changesOnlyIndex, createGitDirs, hasIndexHook } from './gitDirs.ts'
 
 interface GitOptions {
   input?: string
@@ -56,9 +56,15 @@ const gitDirOf = createGitDirs((repo) => outputSink.exit(() => run(repo, ['rev-p
 
 /** Extra environment for a command in `repo`: its git directory when the command can use it, so Git need not search. */
 export async function gitDirEnv(repo: string, args: string[]): Promise<Record<string, string>> {
-  const dir = canNameGitDir(args) ? await gitDirOf(repo) : null
-  return dir ? { GIT_DIR: dir } : {}
+  const indexOnly = changesOnlyIndex(args)
+  const dir = indexOnly || canNameGitDir(args) ? await gitDirOf(repo) : null
+  if (!dir || (indexOnly && (await mayRunIndexHook(repo)))) return {}
+  return { GIT_DIR: dir }
 }
+
+/** Asked every time, since a hook can be added at any moment. When unsure, assume there is one. */
+const mayRunIndexHook = (repo: string) =>
+  outputSink.exit(() => hasIndexHook(repo, (args, okCodes) => git(repo, args, { okCodes })).catch(() => true))
 
 /** Runs the system git binary and resolves with stdout. Rejects with stderr on failure. */
 export async function git(cwd: string, args: string[], opts: GitOptions = {}): Promise<string> {

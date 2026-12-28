@@ -27,7 +27,7 @@ export function canNameGitDir(args: string[]) {
   let i = 0
   while (args[i] === '-c') i += 2
   const [command, ...rest] = args.slice(i)
-  if (command === 'config') return rest[0] === '--get' || (rest[0] === '--local' && rest[1] === '--list')
+  if (command === 'config') return rest[0] === '--get' || rest[0] === '--get-regexp' || (rest[0] === '--local' && rest[1] === '--list')
   if (command === 'symbolic-ref') return rest.includes('--short')
   if (command === 'stash' || command === 'worktree') return rest[0] === 'list'
   if (command === 'reflog') return rest[0] === 'show'
@@ -35,6 +35,23 @@ export function canNameGitDir(args: string[]) {
   if (command === 'branch') return rest[0] === '-r'
   // Opening a folder asks where its repository starts, which only discovery can answer.
   return READS.has(command) && !rest.includes('--show-toplevel')
+}
+
+/** Staging and unstaging: they change only the index, so the one hook they can run is post-index-change. */
+export function changesOnlyIndex([command, ...rest]: string[]) {
+  if (command === 'add') return true
+  if (command === 'reset') return rest[0] === '-q'
+  return (command === 'apply' || command === 'rm') && rest.includes('--cached')
+}
+
+/** Whether a post-index-change hook may run, as a file (`core.hooksPath` included) or from config (Git 2.54 and later). */
+export async function hasIndexHook(repo: string, read: (args: string[], okCodes?: number[]) => Promise<string>) {
+  const [file, events] = await Promise.all([
+    read(['rev-parse', '--git-path', 'hooks/post-index-change']),
+    read(['config', '--get-regexp', '^hook\\..*\\.event$'], [1])
+  ])
+  const hook = path.resolve(repo, file.trim())
+  return existsSync(hook) || existsSync(`${hook}.exe`) || events.includes('post-index-change')
 }
 
 /**

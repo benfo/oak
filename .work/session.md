@@ -1,1 +1,1 @@
-0.1.32 still has slow commit selection; the fix is on local main, unpushed. Next: the user's check, then a release.
+Commit selection and staging speedups are on local main, unpushed; 0.1.32 lacks both. Next: the user's check, then a release.
