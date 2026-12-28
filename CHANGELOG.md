@@ -2,6 +2,12 @@
 
 Notable changes to Oak, newest first. Each release also has notes on its [GitHub release page](https://github.com/benfo/oak/releases).
 
+## 0.1.32
+
+### Changed
+
+- Faster Git reads. Oak finds each repository's git directory once per session instead of on every read, so opening a repository and stepping through History are quicker where that search is slow, such as on Windows domain accounts. Commands that can run hooks still let Git find it.
+
 ## 0.1.31
 
 ### Added

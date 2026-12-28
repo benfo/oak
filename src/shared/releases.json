@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.1.32",
+    "highlights": [
+      { "title": "Faster Git reads", "text": "Oak finds each repository's git directory once per session instead of on every read, so opening a repository and stepping through History are quicker where that search is slow, such as on Windows domain accounts. Commands that can run hooks still let Git find it." }
+    ],
+    "fixes": []
+  },
+  {
     "version": "0.1.31",
     "highlights": [
       { "title": "Image previews", "text": "PNG, JPEG, GIF, WebP, AVIF, BMP and ICO files show as images, before and after side by side, instead of a binary diff, as SVG files already did." },
